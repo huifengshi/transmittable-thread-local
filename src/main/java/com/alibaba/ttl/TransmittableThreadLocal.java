@@ -179,6 +179,16 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
             TransmittableThreadLocal<Object> threadLocal = (TransmittableThreadLocal<Object>) entry.getKey();
             threadLocal.set(entry.getValue());
         }
+
+        // Proactively clean up entries with null values to reduce memory footprint
+        for (Iterator<? extends Map.Entry<TransmittableThreadLocal<?>, ?>> iterator = holder.get().entrySet().iterator();
+             iterator.hasNext(); ) {
+            Map.Entry<TransmittableThreadLocal<?>, ?> next = iterator.next();
+            TransmittableThreadLocal<?> threadLocal = next.getKey();
+            if (threadLocal.get() == null) {
+                iterator.remove();
+            }
+        }
     }
 
     private static void doExecuteCallback(boolean isBefore) {

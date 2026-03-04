@@ -36,6 +36,8 @@ public class TtlTransformer implements ClassFileTransformer {
     private static final String CALLABLE_CLASS_NAME = "java.util.concurrent.Callable";
     private static final String TIMER_TASK_CLASS_NAME = "java.util.TimerTask";
 
+    private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
+
     private static final Set<String> EXECUTOR_CLASS_NAMES = Collections.unmodifiableSet(
             new HashSet<>(Arrays.asList(
                     "java.util.concurrent.ThreadPoolExecutor",
@@ -61,6 +63,9 @@ public class TtlTransformer implements ClassFileTransformer {
                     updateMethod(clazz, method);
                 }
                 return clazz.toBytecode();
+            } else if (className.startsWith("java.") || className.startsWith("javax.") || className.startsWith("sun.")) {
+                // Skip JDK internal classes
+                return null;
             } else {
                 CtClass clazz = getCtClass(classFileBuffer, loader);
                 CtClass superClass = clazz.getSuperclass();
@@ -71,8 +76,8 @@ public class TtlTransformer implements ClassFileTransformer {
                     }
                     if (TIMER_TASK_CLASS_NAME.equals(name)) {
                         logger.info("Transforming class " + className);
-                        // TODO add TimerTask subclass transformation code here
-                        break;
+                        // FIXME add code here
+                        return EMPTY_BYTE_ARRAY;
                     }
                     superClass = superClass.getSuperclass();
                 }

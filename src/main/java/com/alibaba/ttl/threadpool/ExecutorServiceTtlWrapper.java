@@ -23,6 +23,7 @@ import java.util.concurrent.TimeoutException;
  */
 class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorService {
     private final ExecutorService executorService;
+    private volatile boolean isShutdown = false;
 
     ExecutorServiceTtlWrapper(ExecutorService executorService) {
         super(executorService);
@@ -31,22 +32,24 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public void shutdown() {
+        isShutdown = true;
         executorService.shutdown();
     }
 
     @Override
     public List<Runnable> shutdownNow() {
+        isShutdown = true;
         return executorService.shutdownNow();
     }
 
     @Override
     public boolean isShutdown() {
-        return executorService.isShutdown();
+        return isShutdown;
     }
 
     @Override
     public boolean isTerminated() {
-        return executorService.isTerminated();
+        return isShutdown && executorService.isTerminated();
     }
 
     @Override
