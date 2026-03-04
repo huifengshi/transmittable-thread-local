@@ -38,7 +38,7 @@ public final class TtlRunnable implements Runnable {
     @Override
     public void run() {
         Map<TransmittableThreadLocal<?>, Object> copied = copiedRef.get();
-        if (copied == null || releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null)) {
+        if (copied == null || (releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null))) {
             throw new IllegalStateException("TTL value reference is released after run!");
         }
 

@@ -65,9 +65,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
     @Override
     public final T get() {
         T value = super.get();
-        if (null != value) {
-            addValue();
-        }
+        addValue();
         return value;
     }
 

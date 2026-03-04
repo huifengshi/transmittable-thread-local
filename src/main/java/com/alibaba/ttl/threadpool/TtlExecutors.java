@@ -34,6 +34,9 @@ public final class TtlExecutors {
         if (executorService == null || executorService instanceof ExecutorServiceTtlWrapper) {
             return executorService;
         }
+        if (executorService instanceof ScheduledExecutorService) {
+            return new ScheduledExecutorServiceTtlWrapper((ScheduledExecutorService) executorService);
+        }
         return new ExecutorServiceTtlWrapper(executorService);
     }
 
