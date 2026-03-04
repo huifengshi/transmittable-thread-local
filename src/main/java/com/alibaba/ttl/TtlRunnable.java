@@ -46,7 +46,9 @@ public final class TtlRunnable implements Runnable {
         try {
             runnable.run();
         } finally {
-            TransmittableThreadLocal.restoreBackup(backup);
+            if (releaseTtlValueReferenceAfterRun) {
+                TransmittableThreadLocal.restoreBackup(backup);
+            }
         }
     }
 

@@ -37,11 +37,11 @@ class ScheduledExecutorServiceTtlWrapper extends ExecutorServiceTtlWrapper imple
 
     @Override
     public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long period, TimeUnit unit) {
-        return scheduledExecutorService.scheduleAtFixedRate(TtlRunnable.get(command), initialDelay, period, unit);
+        return scheduledExecutorService.scheduleAtFixedRate(TtlRunnable.get(command, true), initialDelay, period, unit);
     }
 
     @Override
     public ScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long initialDelay, long delay, TimeUnit unit) {
-        return scheduledExecutorService.scheduleWithFixedDelay(TtlRunnable.get(command), initialDelay, delay, unit);
+        return scheduledExecutorService.scheduleWithFixedDelay(TtlRunnable.get(command, true), initialDelay, delay, unit);
     }
 }

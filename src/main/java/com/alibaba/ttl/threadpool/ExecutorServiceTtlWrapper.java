@@ -71,12 +71,12 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public <T> List<Future<T>> invokeAll(Collection<? extends Callable<T>> tasks) throws InterruptedException {
-        return executorService.invokeAll(TtlCallable.gets(tasks));
+        return executorService.invokeAll(tasks);
     }
 
     @Override
     public <T> List<Future<T>> invokeAll(Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit) throws InterruptedException {
-        return executorService.invokeAll(TtlCallable.gets(tasks), timeout, unit);
+        return executorService.invokeAll(tasks, timeout, unit);
     }
 
     @Override

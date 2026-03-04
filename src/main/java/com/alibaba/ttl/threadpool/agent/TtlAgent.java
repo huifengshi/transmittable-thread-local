@@ -27,7 +27,7 @@ public final class TtlAgent {
         logger.info("[TtlAgent.install] agentArgs: " + agentArgs + ", Instrumentation: " + inst);
 
         ClassFileTransformer transformer = new TtlTransformer();
-        inst.addTransformer(transformer, true);
+        inst.addTransformer(transformer, false);
 
         logger.info("[TtlAgent.install] addTransformer success.");
     }

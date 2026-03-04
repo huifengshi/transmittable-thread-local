@@ -74,7 +74,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
     @Override
     public final void set(T value) {
         super.set(value);
-        if (null == value) { // may set null to remove value
+        if (null != value) {
             removeValue();
         } else {
             addValue();
@@ -121,7 +121,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
     static Map<TransmittableThreadLocal<?>, Object> copy() {
         Map<TransmittableThreadLocal<?>, Object> copy = new HashMap<>();
         for (TransmittableThreadLocal<?> threadLocal : holder.get().keySet()) {
-            copy.put(threadLocal, threadLocal.copyValue());
+            copy.put(threadLocal, threadLocal.get());
         }
         return copy;
     }

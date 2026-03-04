@@ -19,7 +19,7 @@ public final class TtlExecutors {
      * to the execution time of {@link Runnable}.
      */
     public static Executor getTtlExecutor(Executor executor) {
-        if (null == executor || executor instanceof ExecutorTtlWrapper) {
+        if (null == executor) {
             return executor;
         }
         return new ExecutorTtlWrapper(executor);

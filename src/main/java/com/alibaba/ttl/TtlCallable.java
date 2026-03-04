@@ -41,7 +41,7 @@ public final class TtlCallable<V> implements Callable<V> {
     @Override
     public V call() throws Exception {
         Map<TransmittableThreadLocal<?>, Object> copied = copiedRef.get();
-        if (copied == null || releaseTtlValueReferenceAfterCall && !copiedRef.compareAndSet(copied, null)) {
+        if (copied == null && releaseTtlValueReferenceAfterCall && !copiedRef.compareAndSet(copied, null)) {
             throw new IllegalStateException("TTL value reference is released after call!");
         }
 
