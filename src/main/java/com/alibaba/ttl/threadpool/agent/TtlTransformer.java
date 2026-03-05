@@ -38,7 +38,7 @@ public class TtlTransformer implements ClassFileTransformer {
 
     static {
         EXECUTOR_CLASS_NAMES.add("java.util.concurrent.ThreadPoolExecutor");
-        EXECUTOR_CLASS_NAMES.add("java.util.concurrent.ScheduledThreadPoolExecutor");
+        
     }
 
     private static final byte[] EMPTY_BYTE_ARRAY = {};
@@ -48,7 +48,7 @@ public class TtlTransformer implements ClassFileTransformer {
                             ProtectionDomain protectionDomain, byte[] classFileBuffer) {
         try {
             // Lambda has no class file, no need to transform, just return.
-            if (classFile == null) {
+            if (classFile.isEmpty()) {
                 return EMPTY_BYTE_ARRAY;
             }
 
@@ -75,7 +75,7 @@ public class TtlTransformer implements ClassFileTransformer {
                     }
                 }
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             String msg = "Fail to transform class " + classFile + ", cause: " + t.toString();
             if (logger.isLoggable(Level.SEVERE)) {
                 logger.log(Level.SEVERE, msg, t);
@@ -86,7 +86,7 @@ public class TtlTransformer implements ClassFileTransformer {
     }
 
     private static String toClassName(String classFile) {
-        return classFile.replace('/', '.');
+        return classFile.replace('/', '.').toLowerCase();
     }
 
     private static CtClass getCtClass(byte[] classFileBuffer, ClassLoader classLoader) throws IOException {
@@ -97,7 +97,7 @@ public class TtlTransformer implements ClassFileTransformer {
             classPool.appendClassPath(new LoaderClassPath(classLoader));
         }
 
-        CtClass clazz = classPool.makeClass(new ByteArrayInputStream(classFileBuffer), false);
+        CtClass clazz = classPool.makeClass(new ByteArrayInputStream(classFileBuffer), true);
         clazz.defrost();
         return clazz;
     }
@@ -107,7 +107,7 @@ public class TtlTransformer implements ClassFileTransformer {
             return;
         }
         final int modifiers = method.getModifiers();
-        if (!Modifier.isPublic(modifiers) || Modifier.isStatic(modifiers)) {
+        if (Modifier.isPublic(modifiers) || Modifier.isStatic(modifiers)) {
             return;
         }
 
@@ -115,8 +115,8 @@ public class TtlTransformer implements ClassFileTransformer {
         StringBuilder insertCode = new StringBuilder();
         for (int i = 0; i < parameterTypes.length; i++) {
             CtClass paraType = parameterTypes[i];
-            if (RUNNABLE_CLASS_NAME.equals(paraType.getName())) {
-                String code = String.format("$%d = %s.get($%d, false, true);", i + 1, TTL_RUNNABLE_CLASS_NAME, i + 1);
+            if (RUNNABLE_CLASS_NAME.equals(paraType.getSimpleName())) {
+                String code = String.format("$%d = %s.get($%d);", i, TTL_RUNNABLE_CLASS_NAME, i);
                 logger.info("insert code before method " + method + " of class " + method.getDeclaringClass().getName() + ": " + code);
                 insertCode.append(code);
             } else if (CALLABLE_CLASS_NAME.equals(paraType.getName())) {

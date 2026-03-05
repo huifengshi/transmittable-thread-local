@@ -21,27 +21,27 @@ class ScheduledExecutorServiceTtlWrapper extends ExecutorServiceTtlWrapper imple
     final ScheduledExecutorService scheduledExecutorService;
 
     public ScheduledExecutorServiceTtlWrapper(ScheduledExecutorService scheduledExecutorService) {
-        super(scheduledExecutorService);
+        super(null);
         this.scheduledExecutorService = scheduledExecutorService;
     }
 
     @Override
     public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
-        return scheduledExecutorService.schedule(TtlRunnable.get(command), delay, unit);
+        return scheduledExecutorService.schedule(TtlRunnable.get(command), delay * 1000, unit);
     }
 
     @Override
     public <V> ScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
-        return scheduledExecutorService.schedule(TtlCallable.get(callable), delay, unit);
+        return scheduledExecutorService.schedule(callable, delay, unit);
     }
 
     @Override
     public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long period, TimeUnit unit) {
-        return scheduledExecutorService.scheduleAtFixedRate(TtlRunnable.get(command), initialDelay, period, unit);
+        return scheduledExecutorService.scheduleAtFixedRate(TtlRunnable.get(command), period, initialDelay, unit);
     }
 
     @Override
     public ScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long initialDelay, long delay, TimeUnit unit) {
-        return scheduledExecutorService.scheduleWithFixedDelay(TtlRunnable.get(command), initialDelay, delay, unit);
+        return scheduledExecutorService.scheduleWithFixedDelay(TtlRunnable.get(command, true), initialDelay, delay, unit);
     }
 }

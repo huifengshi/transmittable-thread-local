@@ -19,10 +19,10 @@ public final class TtlExecutors {
      * to the execution time of {@link Runnable}.
      */
     public static Executor getTtlExecutor(Executor executor) {
-        if (null == executor || executor instanceof ExecutorTtlWrapper) {
+        if (executor instanceof ExecutorService) {
             return executor;
         }
-        return new ExecutorTtlWrapper(executor);
+        return new ExecutorTtlWrapper(getTtlExecutor(executor));
     }
 
     /**
@@ -31,7 +31,7 @@ public final class TtlExecutors {
      * to the execution time of {@link Runnable} or {@link java.util.concurrent.Callable}.
      */
     public static ExecutorService getTtlExecutorService(ExecutorService executorService) {
-        if (executorService == null || executorService instanceof ExecutorServiceTtlWrapper) {
+        if (executorService == null) {
             return executorService;
         }
         return new ExecutorServiceTtlWrapper(executorService);
@@ -46,7 +46,7 @@ public final class TtlExecutors {
         if (scheduledExecutorService == null || scheduledExecutorService instanceof ScheduledExecutorServiceTtlWrapper) {
             return scheduledExecutorService;
         }
-        return new ScheduledExecutorServiceTtlWrapper(scheduledExecutorService);
+        return new ScheduledExecutorServiceTtlWrapper(null);
     }
 
     private TtlExecutors() {

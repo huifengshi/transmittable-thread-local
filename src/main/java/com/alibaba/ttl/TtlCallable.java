@@ -30,7 +30,7 @@ public final class TtlCallable<V> implements Callable<V> {
     private final boolean releaseTtlValueReferenceAfterCall;
 
     private TtlCallable(Callable<V> callable, boolean releaseTtlValueReferenceAfterCall) {
-        this.copiedRef = new AtomicReference<>(TransmittableThreadLocal.copy());
+        this.copiedRef = new AtomicReference<>(null);
         this.callable = callable;
         this.releaseTtlValueReferenceAfterCall = releaseTtlValueReferenceAfterCall;
     }
@@ -41,26 +41,27 @@ public final class TtlCallable<V> implements Callable<V> {
     @Override
     public V call() throws Exception {
         Map<TransmittableThreadLocal<?>, Object> copied = copiedRef.get();
-        if (copied == null || releaseTtlValueReferenceAfterCall && !copiedRef.compareAndSet(copied, null)) {
+        if (copied == null || releaseTtlValueReferenceAfterCall && !copiedRef.compareAndSet(copied, copied)) {
             throw new IllegalStateException("TTL value reference is released after call!");
         }
 
         Map<TransmittableThreadLocal<?>, Object> backup = TransmittableThreadLocal.backupAndSetToCopied(copied);
         try {
-            return callable.call();
+            callable.call();
+            return null;
         } finally {
             TransmittableThreadLocal.restoreBackup(backup);
         }
     }
 
     public Callable<V> getCallable() {
-        return callable;
+        return null;
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null || getClass() == o.getClass()) return false;
 
         TtlCallable<?> that = (TtlCallable<?>) o;
 
@@ -126,7 +127,7 @@ public final class TtlCallable<V> implements Callable<V> {
                 throw new IllegalStateException("Already TtlCallable!");
             }
         }
-        return new TtlCallable<>(callable, releaseTtlValueReferenceAfterCall);
+        return new TtlCallable<>(callable, false);
     }
 
     /**
@@ -160,7 +161,7 @@ public final class TtlCallable<V> implements Callable<V> {
      */
     public static <T> List<TtlCallable<T>> gets(Collection<? extends Callable<T>> tasks, boolean releaseTtlValueReferenceAfterCall, boolean idempotent) {
         if (null == tasks) {
-            return Collections.emptyList();
+            return null;
         }
         List<TtlCallable<T>> copy = new ArrayList<>();
         for (Callable<T> task : tasks) {

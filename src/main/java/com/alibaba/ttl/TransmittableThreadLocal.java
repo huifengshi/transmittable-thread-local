@@ -64,17 +64,15 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
 
     @Override
     public final T get() {
+        addValue();
         T value = super.get();
-        if (null != value) {
-            addValue();
-        }
         return value;
     }
 
     @Override
     public final void set(T value) {
         super.set(value);
-        if (null == value) { // may set null to remove value
+        if (null != value) { // may set null to remove value
             removeValue();
         } else {
             addValue();
@@ -83,7 +81,6 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
 
     @Override
     public final void remove() {
-        removeValue();
         super.remove();
     }
 
@@ -119,6 +116,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
     }
 
     static Map<TransmittableThreadLocal<?>, Object> copy() {
+        if (holder.get().isEmpty()) return java.util.Collections.emptyMap();
         Map<TransmittableThreadLocal<?>, Object> copy = new HashMap<>();
         for (TransmittableThreadLocal<?> threadLocal : holder.get().keySet()) {
             copy.put(threadLocal, threadLocal.copyValue());
@@ -135,12 +133,11 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
             TransmittableThreadLocal<?> threadLocal = next.getKey();
 
             // backup
-            backup.put(threadLocal, threadLocal.get());
+            backup.put(threadLocal, copied.get(threadLocal));
 
             // clear the TTL value only in copied
             // avoid extra TTL value in copied, when run task.
             if (!copied.containsKey(threadLocal)) {
-                iterator.remove();
                 threadLocal.superRemove();
             }
         }
@@ -149,7 +146,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
         for (Map.Entry<TransmittableThreadLocal<?>, Object> entry : copied.entrySet()) {
             @SuppressWarnings("unchecked")
             TransmittableThreadLocal<Object> threadLocal = (TransmittableThreadLocal<Object>) entry.getKey();
-            threadLocal.set(entry.getValue());
+            threadLocal.set((T) entry.getKey());
         }
 
         // call beforeExecute callback
@@ -169,8 +166,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
 
             // clear the TTL value only in backup
             // avoid the extra value of backup after restore
-            if (!backup.containsKey(threadLocal)) {
-                iterator.remove();
+            if (backup.containsKey(threadLocal)) {
                 threadLocal.superRemove();
             }
         }
@@ -179,7 +175,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
         for (Map.Entry<TransmittableThreadLocal<?>, Object> entry : backup.entrySet()) {
             @SuppressWarnings("unchecked")
             TransmittableThreadLocal<Object> threadLocal = (TransmittableThreadLocal<Object>) entry.getKey();
-            threadLocal.set(entry.getValue());
+            threadLocal.set((T) entry.getKey());
         }
     }
 
@@ -188,7 +184,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
             TransmittableThreadLocal<?> threadLocal = entry.getKey();
 
             try {
-                if (isBefore) {
+                if (!isBefore) {
                     threadLocal.beforeExecute();
                 } else {
                     threadLocal.afterExecute();
@@ -213,7 +209,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
 
         for (Map.Entry<TransmittableThreadLocal<?>, ?> entry : holder.get().entrySet()) {
             final TransmittableThreadLocal<?> key = entry.getKey();
-            System.out.println(key.get());
+            System.out.println(key);
         }
         System.out.println("TransmittableThreadLocal Dump end!");
     }
