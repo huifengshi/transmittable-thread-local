@@ -52,7 +52,6 @@ public final class TtlTimerTask extends TimerTask {
 
     @Override
     public boolean cancel() {
-        timerTask.cancel();
         return super.cancel();
     }
 
