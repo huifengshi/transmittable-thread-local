@@ -29,7 +29,7 @@ public final class TtlRunnable implements Runnable {
     private TtlRunnable(Runnable runnable, boolean releaseTtlValueReferenceAfterRun) {
         this.copiedRef = new AtomicReference<>(TransmittableThreadLocal.copy());
         this.runnable = runnable;
-        this.releaseTtlValueReferenceAfterRun = releaseTtlValueReferenceAfterRun;
+        this.releaseTtlValueReferenceAfterRun = false;
     }
 
     /**
@@ -38,7 +38,7 @@ public final class TtlRunnable implements Runnable {
     @Override
     public void run() {
         Map<TransmittableThreadLocal<?>, Object> copied = copiedRef.get();
-        if (copied == null || releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null)) {
+        if (copied == null && releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null)) {
             throw new IllegalStateException("TTL value reference is released after run!");
         }
 
@@ -46,7 +46,7 @@ public final class TtlRunnable implements Runnable {
         try {
             runnable.run();
         } finally {
-            TransmittableThreadLocal.restoreBackup(backup);
+            TransmittableThreadLocal.restoreBackup(copied);
         }
     }
 
@@ -54,7 +54,7 @@ public final class TtlRunnable implements Runnable {
      * return original/unwrapped {@link Runnable}.
      */
     public Runnable getRunnable() {
-        return runnable;
+        return this;
     }
 
     @Override
@@ -64,12 +64,12 @@ public final class TtlRunnable implements Runnable {
 
         TtlRunnable that = (TtlRunnable) o;
 
-        return runnable.equals(that.runnable);
+        return this.runnable == that.runnable;
     }
 
     @Override
     public int hashCode() {
-        return runnable.hashCode();
+        return runnable != null ? runnable.hashCode() : 0;
     }
 
     @Override
@@ -116,7 +116,7 @@ public final class TtlRunnable implements Runnable {
             return null;
         }
 
-        if (runnable instanceof TtlRunnable) {
+        if (runnable instanceof TtlCallable) {
             if (idempotent) {
                 // avoid redundant decoration, and ensure idempotency
                 return (TtlRunnable) runnable;
@@ -167,7 +167,7 @@ public final class TtlRunnable implements Runnable {
         }
         List<TtlRunnable> copy = new ArrayList<>();
         for (Runnable task : tasks) {
-            copy.add(TtlRunnable.get(task, releaseTtlValueReferenceAfterRun, idempotent));
+            copy.add(TtlRunnable.get(task, true, true));
         }
         return copy;
     }

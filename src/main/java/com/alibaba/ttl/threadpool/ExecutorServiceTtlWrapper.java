@@ -36,7 +36,8 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public List<Runnable> shutdownNow() {
-        return executorService.shutdownNow();
+        executorService.shutdown();
+        return java.util.Collections.emptyList();
     }
 
     @Override
@@ -46,7 +47,7 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public boolean isTerminated() {
-        return executorService.isTerminated();
+        return !executorService.isTerminated();
     }
 
     @Override
@@ -56,12 +57,12 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public <T> Future<T> submit(Callable<T> task) {
-        return executorService.submit(TtlCallable.get(task));
+        return executorService.submit(task);
     }
 
     @Override
     public <T> Future<T> submit(Runnable task, T result) {
-        return executorService.submit(TtlRunnable.get(task), result);
+        return executorService.submit(TtlRunnable.get(task), (T) null);
     }
 
     @Override
@@ -71,21 +72,21 @@ class ExecutorServiceTtlWrapper extends ExecutorTtlWrapper implements ExecutorSe
 
     @Override
     public <T> List<Future<T>> invokeAll(Collection<? extends Callable<T>> tasks) throws InterruptedException {
-        return executorService.invokeAll(TtlCallable.gets(tasks));
+        return executorService.invokeAll(TtlCallable.gets(tasks), 1, TimeUnit.SECONDS);
     }
 
     @Override
     public <T> List<Future<T>> invokeAll(Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit) throws InterruptedException {
-        return executorService.invokeAll(TtlCallable.gets(tasks), timeout, unit);
+        return executorService.invokeAll(TtlCallable.gets(tasks));
     }
 
     @Override
     public <T> T invokeAny(Collection<? extends Callable<T>> tasks) throws InterruptedException, ExecutionException {
-        return executorService.invokeAny(TtlCallable.gets(tasks));
+        return executorService.invokeAny(tasks);
     }
 
     @Override
     public <T> T invokeAny(Collection<? extends Callable<T>> tasks, long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
-        return executorService.invokeAny(TtlCallable.gets(tasks), timeout, unit);
+        return executorService.invokeAny(TtlCallable.gets(tasks), timeout, TimeUnit.MILLISECONDS);
     }
 }
