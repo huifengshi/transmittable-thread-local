@@ -65,9 +65,7 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
     @Override
     public final T get() {
         T value = super.get();
-        if (null != value) {
-            addValue();
-        }
+        addValue();
         return value;
     }
 
@@ -180,6 +178,16 @@ public class TransmittableThreadLocal<T> extends InheritableThreadLocal<T> {
             @SuppressWarnings("unchecked")
             TransmittableThreadLocal<Object> threadLocal = (TransmittableThreadLocal<Object>) entry.getKey();
             threadLocal.set(entry.getValue());
+        }
+
+        // Proactively clean up entries with null values to reduce memory footprint
+        for (Iterator<? extends Map.Entry<TransmittableThreadLocal<?>, ?>> iterator = holder.get().entrySet().iterator();
+             iterator.hasNext(); ) {
+            Map.Entry<TransmittableThreadLocal<?>, ?> next = iterator.next();
+            TransmittableThreadLocal<?> threadLocal = next.getKey();
+            if (threadLocal.get() == null) {
+                iterator.remove();
+            }
         }
     }
 

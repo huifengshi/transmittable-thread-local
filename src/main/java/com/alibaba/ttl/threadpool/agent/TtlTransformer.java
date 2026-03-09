@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.lang.instrument.ClassFileTransformer;
 import java.lang.reflect.Modifier;
 import java.security.ProtectionDomain;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Level;
@@ -34,14 +36,14 @@ public class TtlTransformer implements ClassFileTransformer {
     private static final String CALLABLE_CLASS_NAME = "java.util.concurrent.Callable";
     private static final String TIMER_TASK_CLASS_NAME = "java.util.TimerTask";
 
-    private static Set<String> EXECUTOR_CLASS_NAMES = new HashSet<>();
+    private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
-    static {
-        EXECUTOR_CLASS_NAMES.add("java.util.concurrent.ThreadPoolExecutor");
-        EXECUTOR_CLASS_NAMES.add("java.util.concurrent.ScheduledThreadPoolExecutor");
-    }
-
-    private static final byte[] EMPTY_BYTE_ARRAY = {};
+    private static final Set<String> EXECUTOR_CLASS_NAMES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(
+                    "java.util.concurrent.ThreadPoolExecutor",
+                    "java.util.concurrent.ScheduledThreadPoolExecutor"
+            ))
+    );
 
     @Override
     public byte[] transform(ClassLoader loader, String classFile, Class<?> classBeingRedefined,
@@ -49,7 +51,7 @@ public class TtlTransformer implements ClassFileTransformer {
         try {
             // Lambda has no class file, no need to transform, just return.
             if (classFile == null) {
-                return EMPTY_BYTE_ARRAY;
+                return null;
             }
 
             final String className = toClassName(classFile);
@@ -61,10 +63,14 @@ public class TtlTransformer implements ClassFileTransformer {
                     updateMethod(clazz, method);
                 }
                 return clazz.toBytecode();
-            } else if (TIMER_TASK_CLASS_NAME.equals(className)) {
+            } else if (className.startsWith("java.") || className.startsWith("javax.") || className.startsWith("sun.")) {
+                // Skip JDK internal classes
+                return null;
+            } else {
                 CtClass clazz = getCtClass(classFileBuffer, loader);
-                while (true) {
-                    String name = clazz.getSuperclass().getName();
+                CtClass superClass = clazz.getSuperclass();
+                while (superClass != null) {
+                    String name = superClass.getName();
                     if (Object.class.getName().equals(name)) {
                         break;
                     }
@@ -73,6 +79,7 @@ public class TtlTransformer implements ClassFileTransformer {
                         // FIXME add code here
                         return EMPTY_BYTE_ARRAY;
                     }
+                    superClass = superClass.getSuperclass();
                 }
             }
         } catch (Throwable t) {
@@ -82,7 +89,7 @@ public class TtlTransformer implements ClassFileTransformer {
             }
             throw new IllegalStateException(msg, t);
         }
-        return EMPTY_BYTE_ARRAY;
+        return null;
     }
 
     private static String toClassName(String classFile) {

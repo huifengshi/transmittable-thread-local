@@ -38,7 +38,7 @@ public final class TtlTimerTask extends TimerTask {
     @Override
     public void run() {
         Map<TransmittableThreadLocal<?>, Object> copied = copiedRef.get();
-        if (copied == null || releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null)) {
+        if (copied == null || (releaseTtlValueReferenceAfterRun && !copiedRef.compareAndSet(copied, null))) {
             throw new IllegalStateException("TTL value reference is released after run!");
         }
 
@@ -108,6 +108,6 @@ public final class TtlTimerTask extends TimerTask {
                 throw new IllegalStateException("Already TtlTimerTask!");
             }
         }
-        return new TtlTimerTask(timerTask, false);
+        return new TtlTimerTask(timerTask, releaseTtlValueReferenceAfterRun);
     }
 }
